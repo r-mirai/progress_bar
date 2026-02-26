@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колесо Рандома: Конфеты</title>
+  <style>
+    :root {
+      --bg1: #fff7e6;
+      --bg2: #ffd6a5;
+      --card: rgba(255, 255, 255, 0.8);
+      --text: #3b2f2f;
+      --accent: #ff6b6b;
+      --ok: #4caf50;
+      --no: #e53935;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, #fff9c4 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, #ffccbc 0%, transparent 45%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      padding: 20px;
+    }
+
+    .app {
+      width: min(760px, 100%);
+      background: var(--card);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.15);
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(24px, 3vw, 36px);
+      letter-spacing: 0.2px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+      background: #fffaf0;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid #ffe8c7;
+    }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .stat {
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(420px, 85vw);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      isolation: isolate;
+    }
+
+    #wheel {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 8px solid #fff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+      transition: transform 4.4s cubic-bezier(0.12, 0.8, 0.18, 1);
+      transform: rotate(0deg);
+      overflow: hidden;
+      background: conic-gradient(var(--ok) 0deg 180deg, var(--no) 180deg 360deg);
+    }
+
+    .pointer {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      z-index: 30;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 24px solid #2d2424;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+      pointer-events: none;
+    }
+
+    .wheel-text {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      color: #fff;
+    }
+
+    .wheel-text span {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transform-origin: 50% 50%;
+      white-space: nowrap;
+      font-size: clamp(14px, 2.4vw, 20px);
+    }
+
+    .actions {
+      display: grid;
+      place-items: center;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #ff7f50, #ff4d6d);
+      box-shadow: 0 8px 18px rgba(255, 77, 109, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    #result {
+      min-height: 30px;
+      font-size: 22px;
+      font-weight: 900;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>Колесо рандома: 🍬 конфеты</h1>
+
+    <section class="controls">
+      <label for="chance">
+        <span>Шанс "Есть конфеты"</span>
+        <span id="chanceValue">50%</span>
+      </label>
+      <input id="chance" type="range" min="0" max="100" value="50" />
+
+      <div class="stat">
+        <span>🍬 Есть конфеты: <b id="yesLabel">50%</b></span>
+        <span>🙅 Нет конфет: <b id="noLabel">50%</b></span>
+      </div>
+      <label for="stableMode">
+        <span>Стабильный режим (точнее на короткой серии)</span>
+        <input id="stableMode" type="checkbox" />
+      </label>
+    </section>
+
+    <section class="wheel-wrap" aria-label="Колесо вероятностей">
+      <div id="wheel">
+        <div class="wheel-text">
+        <span id="txtYes">🍬 Есть конфеты</span>
+        <span id="txtNo">🙅 Нет конфет</span>
+        </div>
+      </div>
+      <div class="pointer"></div>
+    </section>
+
+    <section class="actions">
+      <button id="spinBtn">Разыграть</button>
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <script>
+    const chanceEl = document.getElementById('chance');
+    const chanceValue = document.getElementById('chanceValue');
+    const yesLabel = document.getElementById('yesLabel');
+    const noLabel = document.getElementById('noLabel');
+    const wheel = document.getElementById('wheel');
+    const spinBtn = document.getElementById('spinBtn');
+    const result = document.getElementById('result');
+    const txtYes = document.getElementById('txtYes');
+    const txtNo = document.getElementById('txtNo');
+    const stableMode = document.getElementById('stableMode');
+
+    let currentRotation = 0;
+    let spinning = false;
+    let totalSpins = 0;
+    let totalYesWins = 0;
+    let cumulativeExpectedYes = 0;
+
+    function normalizeDeg(deg) {
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function randomUnit() {
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return arr[0] / 4294967296;
+      }
+      return Math.random();
+    }
+
+    function clamp01(value) {
+      return Math.min(1, Math.max(0, value));
+    }
+
+    function isYesByAngle(angleDeg, yesDeg) {
+      if (yesDeg <= 0) return false;
+      if (yesDeg >= 360) return true;
+      return angleDeg < yesDeg;
+    }
+
+    function pickOutcome(yesPercent) {
+      const p = yesPercent / 100;
+
+      if (!stableMode.checked) {
+        return randomUnit() < p;
+      }
+
+      // Feedback balancing: keeps factual ratio closer to selected chance in short runs.
+      const expectedAfterThisSpin = cumulativeExpectedYes + p;
+      const deficit = expectedAfterThisSpin - totalYesWins;
+      const adjustedProbability = clamp01(deficit);
+      return randomUnit() < adjustedProbability;
+    }
+
+    function pickLandingAngle(yesDeg, yesWin) {
+      const eps = 1e-7;
+      if (yesWin) {
+        if (yesDeg <= 0) return 180;
+        return randomUnit() * Math.max(eps, yesDeg - eps);
+      }
+
+      if (yesDeg >= 360) return 0;
+      const noDeg = 360 - yesDeg;
+      return yesDeg + randomUnit() * Math.max(eps, noDeg - eps);
+    }
+
+    function setTextPositions(yesPercent) {
+      const yesArc = (yesPercent / 100) * 360;
+      const noArc = 360 - yesArc;
+
+      const yesMid = yesArc / 2 - 90;
+      const noMid = yesArc + noArc / 2 - 90;
+
+      const centerX = wheel.clientWidth / 2;
+      const centerY = wheel.clientHeight / 2;
+      const yesRadius = wheel.clientWidth * (yesArc < 75 ? 0.18 : 0.28);
+      const noRadius = wheel.clientWidth * (noArc < 75 ? 0.18 : 0.28);
+
+      function place(el, angleDeg, radius) {
+        const rad = (angleDeg * Math.PI) / 180;
+        const x = centerX + Math.cos(rad) * radius;
+        const y = centerY + Math.sin(rad) * radius;
+        el.style.left = `${(x / wheel.clientWidth) * 100}%`;
+        el.style.top = `${(y / wheel.clientHeight) * 100}%`;
+        el.style.transform = `translate(-50%, -50%) rotate(${angleDeg + 90}deg)`;
+      }
+
+      place(txtYes, yesMid, yesRadius);
+      place(txtNo, noMid, noRadius);
+    }
+
+    function updateWheel() {
+      const yes = Number(chanceEl.value);
+      const no = 100 - yes;
+      const yesDeg = (yes / 100) * 360;
+
+      chanceValue.textContent = `${yes}%`;
+      yesLabel.textContent = `${yes}%`;
+      noLabel.textContent = `${no}%`;
+      txtYes.style.opacity = yes < 5 ? '0' : '1';
+      txtNo.style.opacity = no < 5 ? '0' : '1';
+
+      wheel.style.background = `conic-gradient(
+        var(--ok) 0deg ${yesDeg}deg,
+        var(--no) ${yesDeg}deg 360deg
+      )`;
+
+      setTextPositions(Math.max(yes, 1));
+    }
+
+    chanceEl.addEventListener('input', updateWheel);
+    window.addEventListener('resize', updateWheel);
+
+    spinBtn.addEventListener('click', () => {
+      if (spinning) return;
+
+      spinning = true;
+      spinBtn.disabled = true;
+      chanceEl.disabled = true;
+      stableMode.disabled = true;
+      result.textContent = 'Крутим...';
+
+      const yes = Number(chanceEl.value);
+      const yesDeg = (yes / 100) * 360;
+      const p = yes / 100;
+      const plannedYesWin = pickOutcome(yes);
+      const landingAngle = pickLandingAngle(yesDeg, plannedYesWin);
+      const turns = 6 + Math.floor(Math.random() * 3);
+      const desiredRotationMod = normalizeDeg(360 - landingAngle);
+      const currentRotationMod = normalizeDeg(currentRotation);
+      const toDesiredMod = normalizeDeg(desiredRotationMod - currentRotationMod);
+      const spinTo = turns * 360 + toDesiredMod;
+
+      currentRotation += spinTo;
+      wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+      const finishSpin = () => {
+        const finalPointerAngle = normalizeDeg(360 - normalizeDeg(currentRotation));
+        const yesWin = isYesByAngle(finalPointerAngle, yesDeg);
+        totalSpins += 1;
+        cumulativeExpectedYes += p;
+        if (yesWin) totalYesWins += 1;
+        result.textContent = yesWin ? '🎉 Выпало: Есть конфеты!' : '😢 Выпало: Нет конфет';
+        result.style.color = yesWin ? 'var(--ok)' : 'var(--no)';
+        spinning = false;
+        spinBtn.disabled = false;
+        chanceEl.disabled = false;
+        stableMode.disabled = false;
+      };
+
+      wheel.addEventListener('transitionend', finishSpin, { once: true });
+    });
+
+    updateWheel();
+  </script>
+</body>
+</html>
